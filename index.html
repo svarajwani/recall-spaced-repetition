@@ -1,0 +1,352 @@
+<!-- Recall — spaced-repetition LeetCode tracker (standalone / self-host build) -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>recall — spaced-repetition practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --paper:#F3F4F6;--surface:#FFFFFF;--ink:#16181D;--muted:#686D78;--faint:#A1A6B0;
+    --line:#E6E8EC;--line-soft:#EFF1F4;
+    --amber:#B45309;--amber-bg:#FDF2E2;
+    --green:#15803D;--green-bg:#E9F5EC;--red:#B91C1C;
+    --radius:14px;--radius-sm:9px;
+    --shadow:0 1px 2px rgba(20,22,29,.04), 0 6px 20px rgba(20,22,29,.05);
+    --mono:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:var(--sans);background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.45}
+  .wrap{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+  .brand{display:flex;flex-direction:column;gap:2px}
+  .wordmark{font-family:var(--mono);font-weight:600;font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:9px}
+  .wordmark .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 4px var(--amber-bg)}
+  .tag{font-size:12.5px;color:var(--muted)}
+  .stats{display:flex;gap:8px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 13px;text-align:center;min-width:62px}
+  .stat .n{font-family:var(--mono);font-weight:600;font-size:18px;line-height:1}
+  .stat .l{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+  .stat.due .n{color:var(--amber)}
+
+  .add{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px;margin-bottom:26px}
+  .add-row{display:flex;gap:8px;flex-wrap:wrap}
+  .add-row input[type=text]{flex:1 1 200px;min-width:0;border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 13px;font-family:var(--sans);font-size:14.5px;color:var(--ink);background:#fff}
+  .add-row input.link{flex:1 1 130px}
+  .add-row input::placeholder{color:var(--faint)}
+  .add-row input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink)}
+  select{border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;font-family:var(--sans);font-size:14px;background:#fff;color:var(--ink);cursor:pointer}
+  .btn-add{border:none;background:var(--ink);color:#fff;border-radius:var(--radius-sm);padding:10px 18px;font-family:var(--sans);font-weight:600;font-size:14px;cursor:pointer;transition:opacity .15s}
+  .btn-add:hover{opacity:.85}
+
+  .section{margin-bottom:30px}
+  .section-h{display:flex;align-items:baseline;gap:9px;margin:0 2px 12px}
+  .section-h h2{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0}
+  .section-h .count{font-family:var(--mono);font-size:12px;color:var(--faint)}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:15px 16px;margin-bottom:11px;transition:border-color .15s}
+  .card.is-due{border-left:3px solid var(--amber);padding-left:14px}
+  .card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .title-block{min-width:0}
+  .title{font-size:16px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .title a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent}
+  .title a:hover{border-bottom-color:var(--faint)}
+  .diff{font-family:var(--mono);font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:5px;letter-spacing:.02em;text-transform:uppercase}
+  .diff.Easy{color:var(--green);background:var(--green-bg)}
+  .diff.Medium{color:var(--amber);background:var(--amber-bg)}
+  .diff.Hard{color:var(--red);background:#FBEBEB}
+
+  .badge{font-family:var(--mono);font-size:12px;white-space:nowrap;color:var(--faint)}
+  .badge.due{color:var(--amber);font-weight:600}
+  .badge.mastered{color:var(--green);font-weight:600}
+
+  .track-row{display:flex;align-items:center;gap:12px;margin-top:11px;flex-wrap:wrap}
+  .track{display:flex;gap:4px}
+  .seg{width:20px;height:6px;border-radius:3px;background:var(--line);transition:background .2s}
+  .seg.on{background:var(--ink)}
+  .card.is-due .seg.on{background:var(--amber)}
+  .card.is-mastered .seg.on{background:var(--green)}
+  .meta{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+
+  .actions{display:flex;align-items:center;gap:7px;margin-top:13px;flex-wrap:wrap}
+  .rate{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-family:var(--sans);font-size:12.5px;font-weight:500;color:var(--ink);cursor:pointer;transition:all .12s}
+  .rate:hover{border-color:var(--ink);transform:translateY(-1px)}
+  .rate.again:hover{border-color:var(--red);color:var(--red)}
+  .rate.good:hover,.rate.easy:hover{border-color:var(--green);color:var(--green)}
+  .spacer{flex:1}
+  .ghost{border:none;background:none;color:var(--muted);font-family:var(--sans);font-size:12.5px;cursor:pointer;padding:7px 8px;border-radius:7px;display:flex;align-items:center;gap:4px}
+  .ghost:hover{background:var(--line-soft);color:var(--ink)}
+  .ghost svg{transition:transform .18s}
+  .ghost.open svg{transform:rotate(180deg)}
+
+  .panel{margin-top:13px;padding-top:14px;border-top:1px solid var(--line-soft);display:grid;gap:11px}
+  .panel-fields{display:flex;gap:8px;flex-wrap:wrap}
+  .panel-fields input{flex:1 1 160px;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-family:var(--sans);font-size:13.5px;color:var(--ink)}
+  .panel-fields select{flex:0 0 auto}
+  .field-label{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;display:block}
+  textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px 13px;font-family:var(--sans);font-size:14px;line-height:1.55;color:var(--ink);resize:vertical;min-height:96px;background:#fff}
+  textarea::placeholder{color:var(--faint)}
+  .panel-foot{display:flex;justify-content:space-between;align-items:center}
+  .saved{font-family:var(--mono);font-size:11px;color:var(--green);opacity:0;transition:opacity .2s}
+  .saved.show{opacity:1}
+  .del{border:none;background:none;color:var(--faint);font-size:12.5px;cursor:pointer;padding:6px 8px;border-radius:7px}
+  .del:hover{color:var(--red);background:#FBEBEB}
+
+  .empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);padding:26px 20px;text-align:center;color:var(--muted);font-size:14px}
+  .empty.caught{border-style:solid;background:var(--green-bg);border-color:#CDE8D5;color:var(--green)}
+  .empty b{color:var(--ink);font-weight:600}
+
+  .footer{text-align:center;margin-top:40px;color:var(--faint);font-size:12px;line-height:1.9}
+  .footer .tools{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+  .footer button,.footer label{border:none;background:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:12px;font-family:var(--sans)}
+  .footer button:hover,.footer label:hover{color:var(--ink)}
+  .footer .danger:hover{color:var(--red)}
+
+  .loading{text-align:center;padding:60px 0;color:var(--faint);font-family:var(--mono);font-size:13px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;font-size:13.5px;opacity:0;pointer-events:none;transition:all .25s;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:560px){.head{flex-direction:column;align-items:flex-start}.stats{width:100%}.stat{flex:1}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <div class="brand">
+      <div class="wordmark"><span class="dot"></span>recall</div>
+      <div class="tag">spaced-repetition practice for LeetCode</div>
+    </div>
+    <div class="stats">
+      <div class="stat due"><div class="n" id="stat-due">0</div><div class="l">Due</div></div>
+      <div class="stat"><div class="n" id="stat-total">0</div><div class="l">Tracked</div></div>
+      <div class="stat"><div class="n" id="stat-mastered">0</div><div class="l">Mastered</div></div>
+    </div>
+  </header>
+
+  <div class="add">
+    <div class="add-row">
+      <input type="text" id="in-name" placeholder="Problem name — e.g. Two Sum" autocomplete="off" />
+      <input type="text" id="in-link" class="link" placeholder="Link (optional)" autocomplete="off" />
+      <select id="in-diff">
+        <option value="Easy">Easy</option>
+        <option value="Medium" selected>Medium</option>
+        <option value="Hard">Hard</option>
+      </select>
+      <button class="btn-add" id="btn-add">Add</button>
+    </div>
+  </div>
+
+  <div id="app"><div class="loading">loading your problems…</div></div>
+
+  <div class="footer">
+    <div>Reviews widen over time: 1 → 3 → 7 → 16 → 35 → 90 → 180 days. Data is saved in this browser.</div>
+    <div class="tools">
+      <button id="export">Export backup</button>
+      <label>Import backup<input type="file" id="import" accept="application/json,.json" hidden></label>
+      <button id="clear-all" class="danger">Clear all data</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  const INTERVALS = [1, 3, 7, 16, 35, 90, 180];
+  const MAX_LEVEL = INTERVALS.length - 1;
+  const MASTERED_LEVEL = 5;
+  const KEY = 'recall_problems_v1';
+
+  // Storage: prefer Claude's artifact store if present, otherwise localStorage.
+  const hasStore = (typeof window !== 'undefined') && window.storage && typeof window.storage.get === 'function';
+
+  async function loadAll(){
+    if (hasStore){
+      try { const r = await window.storage.get(KEY); return (r && r.value) ? JSON.parse(r.value) : []; }
+      catch(e){ return []; }
+    }
+    try { const v = localStorage.getItem(KEY); return v ? JSON.parse(v) : []; }
+    catch(e){ return []; }
+  }
+  async function persist(){
+    if (hasStore){
+      try { await window.storage.set(KEY, JSON.stringify(problems)); return; } catch(e){}
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(problems)); }
+    catch(e){ toast('Could not save — storage may be full or blocked'); }
+  }
+
+  function toYMD(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function today(){ const d=new Date(); d.setHours(0,0,0,0); return toYMD(d); }
+  function addDays(ymd,n){ const [y,m,dd]=ymd.split('-').map(Number); const d=new Date(y,m-1,dd); d.setDate(d.getDate()+n); return toYMD(d); }
+  function diffDays(from,to){ const a=new Date(from+'T00:00:00'),b=new Date(to+'T00:00:00'); return Math.round((b-a)/86400000); }
+
+  let problems = [];
+  const expanded = new Set();
+  const app = document.getElementById('app');
+
+  function isDue(p){ return diffDays(today(), p.due) <= 0; }
+  function isMastered(p){ return p.level >= MASTERED_LEVEL; }
+  function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  function leetcodeSearch(name){ return 'https://leetcode.com/problemset/?search='+encodeURIComponent(name); }
+
+  function badgeFor(p){
+    const d = diffDays(today(), p.due);
+    if (d < 0) return '<span class="badge due">'+(-d)+'d overdue</span>';
+    if (d === 0) return '<span class="badge due">due today</span>';
+    if (isMastered(p)) return '<span class="badge mastered">mastered · in '+d+'d</span>';
+    return '<span class="badge">in '+d+'d</span>';
+  }
+  function trackHTML(p){ let s=''; for(let i=0;i<=MAX_LEVEL;i++){ s+='<span class="seg'+(i<p.level?' on':'')+'"></span>'; } return s; }
+
+  function cardHTML(p){
+    const due=isDue(p), mastered=isMastered(p);
+    const cls='card'+(due?' is-due':'')+(mastered&&!due?' is-mastered':'');
+    const link=p.url?esc(p.url):leetcodeSearch(p.name);
+    const isOpen=expanded.has(p.id);
+    const reviewedLabel=p.reviewCount?('reviewed '+p.reviewCount+'×'):'not yet reviewed';
+    return ''
+    +'<div class="'+cls+'" data-id="'+p.id+'">'
+      +'<div class="card-top"><div class="title-block"><div class="title">'
+        +'<a href="'+link+'" target="_blank" rel="noopener">'+esc(p.name)+'</a>'
+        +'<span class="diff '+p.difficulty+'">'+p.difficulty+'</span>'
+      +'</div></div>'+badgeFor(p)+'</div>'
+      +'<div class="track-row"><div class="track" title="Recall strength — level '+p.level+' of '+MAX_LEVEL+'">'+trackHTML(p)+'</div>'
+        +'<span class="meta">'+reviewedLabel+'</span></div>'
+      +'<div class="actions">'
+        +'<button class="rate again" data-act="again">Again</button>'
+        +'<button class="rate" data-act="hard">Hard</button>'
+        +'<button class="rate good" data-act="good">Good</button>'
+        +'<button class="rate easy" data-act="easy">Easy</button>'
+        +'<span class="spacer"></span>'
+        +'<button class="ghost'+(isOpen?' open':'')+'" data-act="toggle">Notes'
+          +'<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        +'</button>'
+      +'</div>'
+      +(isOpen?panelHTML(p):'')
+    +'</div>';
+  }
+  function panelHTML(p){
+    return ''
+    +'<div class="panel">'
+      +'<div><span class="field-label">Notes — approach, patterns, gotchas</span>'
+        +'<textarea data-field="notes" placeholder="What was the key insight? Which pattern (two pointers, DP, BFS…)? What tripped you up?">'+esc(p.notes)+'</textarea></div>'
+      +'<div class="panel-fields">'
+        +'<input data-field="name" value="'+esc(p.name)+'" placeholder="Problem name" />'
+        +'<input data-field="url" value="'+esc(p.url)+'" placeholder="Link (optional)" />'
+        +'<select data-field="difficulty">'+['Easy','Medium','Hard'].map(d=>'<option'+(d===p.difficulty?' selected':'')+'>'+d+'</option>').join('')+'</select>'
+      +'</div>'
+      +'<div class="panel-foot"><span class="saved" data-saved>saved ✓</span>'
+        +'<button class="del" data-act="delete">Delete problem</button></div>'
+    +'</div>';
+  }
+  function sectionHTML(title,list,emptyMsg,caught){
+    const inner = list.length===0
+      ? '<div class="empty'+(caught?' caught':'')+'">'+emptyMsg+'</div>'
+      : list.map(cardHTML).join('');
+    return '<div class="section"><div class="section-h"><h2>'+title+'</h2><span class="count">'+list.length+'</span></div>'+inner+'</div>';
+  }
+  function render(){
+    const dueList=problems.filter(isDue), upcoming=problems.filter(p=>!isDue(p));
+    document.getElementById('stat-due').textContent=dueList.length;
+    document.getElementById('stat-total').textContent=problems.length;
+    document.getElementById('stat-mastered').textContent=problems.filter(isMastered).length;
+    if (problems.length===0){
+      app.innerHTML='<div class="empty"><b>No problems yet.</b><br>Add a problem you\u2019ve solved above. It\u2019ll go into your review queue, and recall starts widening from there.</div>';
+      return;
+    }
+    dueList.sort((a,b)=>diffDays(today(),a.due)-diffDays(today(),b.due)||a.createdAt-b.createdAt);
+    upcoming.sort((a,b)=>diffDays(today(),a.due)-diffDays(today(),b.due));
+    app.innerHTML =
+      sectionHTML('Due now',dueList,'Nothing due. You\u2019re caught up — come back when a problem resurfaces.',true)
+      + sectionHTML('Upcoming',upcoming,'No upcoming reviews yet.',false);
+  }
+
+  function find(id){ return problems.find(p=>p.id===id); }
+  function reviewed(p,act){
+    if(act==='again') p.level=0;
+    else if(act==='hard') p.level=Math.max(0,p.level-1);
+    else if(act==='good') p.level=Math.min(MAX_LEVEL,p.level+1);
+    else if(act==='easy') p.level=Math.min(MAX_LEVEL,p.level+2);
+    p.due=addDays(today(),INTERVALS[p.level]); p.lastReviewed=today(); p.reviewCount=(p.reviewCount||0)+1;
+  }
+
+  app.addEventListener('click', async function(e){
+    const card=e.target.closest('.card'); if(!card) return;
+    const id=card.getAttribute('data-id'); const p=find(id); if(!p) return;
+    const hit=e.target.closest('[data-act]'); const act=hit&&hit.getAttribute('data-act'); if(!act) return;
+    if(act==='toggle'){ expanded.has(id)?expanded.delete(id):expanded.add(id); render(); }
+    else if(act==='delete'){ problems=problems.filter(x=>x.id!==id); expanded.delete(id); await persist(); render(); toast('Problem deleted'); }
+    else { reviewed(p,act); await persist(); render();
+      const label={again:'Reset — back to day 1',hard:'Scheduled sooner',good:'Nice — interval widened',easy:'Easy — skipped ahead'}[act];
+      toast(label+' · next in '+INTERVALS[p.level]+' day'+(INTERVALS[p.level]===1?'':'s')); }
+  });
+
+  app.addEventListener('change', handleEdit, true);
+  app.addEventListener('blur', handleEdit, true);
+  async function handleEdit(e){
+    const f=e.target.getAttribute&&e.target.getAttribute('data-field'); if(!f) return;
+    const card=e.target.closest('.card'); if(!card) return;
+    const p=find(card.getAttribute('data-id')); if(!p) return;
+    let val=e.target.value;
+    if(f==='name'){ val=val.trim(); if(!val){ e.target.value=p.name; return; } }
+    if(p[f]===val) return;
+    p[f]=val; await persist();
+    const tag=card.querySelector('[data-saved]'); if(tag){ tag.classList.add('show'); setTimeout(()=>tag.classList.remove('show'),1200); }
+    if(f==='name'||f==='difficulty'||f==='url'){
+      const a=card.querySelector('.title a'); if(a){ a.textContent=p.name; a.setAttribute('href',p.url?p.url:leetcodeSearch(p.name)); }
+      const d=card.querySelector('.title .diff'); if(d){ d.className='diff '+p.difficulty; d.textContent=p.difficulty; }
+    }
+  }
+
+  const nameIn=document.getElementById('in-name'),linkIn=document.getElementById('in-link'),diffIn=document.getElementById('in-diff');
+  async function addProblem(){
+    const name=nameIn.value.trim(); if(!name){ nameIn.focus(); return; }
+    problems.unshift({ id:'p_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), name:name, url:linkIn.value.trim(),
+      difficulty:diffIn.value, notes:'', level:0, due:today(), lastReviewed:null, reviewCount:0, createdAt:Date.now() });
+    nameIn.value=''; linkIn.value=''; await persist(); render();
+    toast('Added — it\u2019s due now for its first review'); nameIn.focus();
+  }
+  document.getElementById('btn-add').addEventListener('click', addProblem);
+  [nameIn,linkIn].forEach(el=>el.addEventListener('keydown',e=>{ if(e.key==='Enter') addProblem(); }));
+
+  // ---- backup: export / import ----
+  document.getElementById('export').addEventListener('click', function(){
+    const blob=new Blob([JSON.stringify(problems,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url; a.download='recall-backup-'+today()+'.json'; document.body.appendChild(a); a.click();
+    a.remove(); URL.revokeObjectURL(url); toast('Backup downloaded');
+  });
+  document.getElementById('import').addEventListener('change', function(e){
+    const file=e.target.files[0]; if(!file) return;
+    const reader=new FileReader();
+    reader.onload=async function(){
+      try{
+        const data=JSON.parse(reader.result);
+        if(!Array.isArray(data)) throw new Error('bad format');
+        const byId={}; problems.forEach(p=>byId[p.id]=p); data.forEach(p=>{ if(p&&p.id&&p.name) byId[p.id]=p; });
+        problems=Object.values(byId);
+        await persist(); render(); toast('Imported '+data.length+' problem'+(data.length===1?'':'s'));
+      }catch(err){ toast('Could not read that file — expected a recall backup'); }
+      e.target.value='';
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById('clear-all').addEventListener('click', async function(){
+    if(problems.length && !confirm('Delete all '+problems.length+' tracked problems? Export a backup first if you want to keep them.')) return;
+    problems=[]; expanded.clear(); await persist(); render(); toast('All data cleared');
+  });
+
+  let toastTimer; const toastEl=document.getElementById('toast');
+  function toast(msg){ toastEl.textContent=msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2400); }
+
+  (async function(){ problems=await loadAll(); if(!Array.isArray(problems)) problems=[]; render(); })();
+})();
+</script>
